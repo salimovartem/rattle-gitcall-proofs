@@ -1,0 +1,23 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.usercode.specs use fair, sum
+from native.Nat use div-add-mod, div-le_self, mod-lt
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+
+-- Adding a payment at the end adds it to the sum.
+pub sum-snoc : (xs : List ℕ) (y : ℕ) → sum (xs ++ [ y ]) ≡ sum xs + y
+sum-snoc [] y = omega
+sum-snoc (x ∷ xs) y = omega (sum-snoc xs y)
+
+-- Adding a fair payment at the end keeps the list fair.
+pub fair-snoc : (b : ℕ) (xs : List ℕ) (y : ℕ) → fair b xs → (y ≡ b) ⊎ (y ≡ b + 1) → fair b (xs ++ [ y ])
+fair-snoc _ [] _ _ near = (near, tt)
+fair-snoc b (x ∷ xs) y here near = (here.0, fair-snoc b xs y here.1 near)
+
+pub ruleset default_tactic = (auto, sum-snoc, fair-snoc, div-add-mod, div-le_self, mod-lt)

@@ -1,0 +1,70 @@
+#![dialect(Rust)]
+
+// An installment plan: splits a total into `count` payments.
+//
+// The build proves three promises of `installments`, with the loop invariant
+// in proofs/Invariants.antt and two lemmas in proofs/Lib.antt:
+// - count: there are exactly `count` payments;
+// - exact: they add up to the total, to the cent;
+// - fair:  each payment is `total / count` or one cent more.
+//
+// Amounts are whole numbers in minor units (cents).
+
+use gitcall::Value;
+
+/// Splits `total` into `n` payments. The first `total % n` payments get one
+/// extra cent, so that nothing is lost to rounding.
+#[total]
+pub fn installments(total: u64, n: u64) -> Vec<u64>
+    requires { 0 < n }
+    requires { total < 2 ^ 53 }
+    ensures count { length result ≡ n }
+    ensures exact { specs.sum result ≡ total }
+    ensures fair { specs.fair (total / n) result }
+{
+    let base = total / n;
+    let extra = total % n;
+    let mut parts = Vec::new();
+    let mut i = 0;
+    while i < n {
+        if i < extra {
+            parts.push(base + 1);
+        } else {
+            parts.push(base);
+        }
+        i += 1;
+    }
+    parts
+}
+
+/// Reads a whole number that is not negative.
+fn number(data: &Value, key: &str) -> Result<u64, String> {
+    let Some(n) = data.get(key).and_then(Value::as_i64) else {
+        return Err(format!("{key} must be an integer"));
+    };
+    if n < 0 {
+        return Err(format!("{key} must not be negative"));
+    }
+    Ok(n as u64)
+}
+
+pub fn handle(mut data: Value) -> Result<Value, String> {
+    let total = number(&data, "total")?;
+    let count = number(&data, "count")?;
+    if count == 0 || count > 1200 {
+        return Err(String::from("count must be from 1 to 1200"));
+    }
+    // Corezoid keeps integers exact up to 2^53.
+    if total >= 9007199254740992 {
+        return Err(String::from("total must be below 2^53"));
+    }
+
+    let parts = installments(total, count);
+
+    let mut schedule = Vec::new();
+    for part in parts {
+        schedule.push(Value::from(part as i64));
+    }
+    data.set("schedule", Value::from(schedule));
+    Ok(data)
+}

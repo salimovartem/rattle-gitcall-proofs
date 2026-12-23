@@ -1,0 +1,28 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.usercode.crate.given use installments-given
+from Rattle.usercode.specs use fair, sum
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+
+-- After `i` turns of the loop, `parts` holds `i` payments: `base + 1` for
+-- each of the first `extra` turns and `base` for the rest. So their sum is
+-- `i * base + min i extra`. When `i` reaches `n`, that is
+-- `n * (total / n) + total % n`, which is `total`.
+abbrev pub installments {𝓁} : installments-given {𝓁, _}
+installments = record {
+  loop-i = λ now.
+    (now.i ≤ now.n)
+    × (now.base ≡ now.total / now.n)
+    × (now.n * now.base + now.extra ≡ now.total)
+    × (now.extra < now.n)
+    × (now.base < 2 ^ 53)
+    × (length now.parts ≡ now.i)
+    × (sum now.parts ≡ now.i * now.base + min now.i now.extra)
+    × fair now.base now.parts;
+  loop-i-measure = λ now. now.n - now.i;
+}
